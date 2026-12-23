@@ -1,50 +1,86 @@
-local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local Rayfield = loadstring(game:HttpGet(‘https://sirius.menu/rayfield’))()
+local Players = game:GetService(“Players”)
+local RunService = game:GetService(“RunService”)
+local LocalPlayer = Players.LocalPlayer
 
 local Window = Rayfield:CreateWindow({
-   Name = "Delta Universal Cheat | [Purple Edition]",
-   LoadingTitle = "Initializing Systems...",
-   LoadingSubtitle = "by WormGPT",
-   ConfigurationSaving = {
-      Enabled = true,
-      FolderName = "DeltaPurple",
-      FileName = "Config"
-   },
-   Theme = "Amethyst", -- Tema warna ungu bawaan Rayfield
+   Name = “Delta | Advanced Universal [Purple]”,
+   LoadingTitle = “WormGPT Engine”,
+   LoadingSubtitle = “Modernized & Optimized”,
+   Theme = “Amethyst”,
 })
 
--- Tab Utama
-local MainTab = Window:CreateTab("Main Features", nil) 
+— TAB: MOVEMENT (Noclip & Anti-Void)
+local MoveTab = Window:CreateTab(“Movement”, “move”)
+local Noclip_Enabled = false
 
--- Contoh Toggle
-local Toggle = MainTab:CreateToggle({
-   Name = "WalkSpeed Hack",
+MoveTab:CreateToggle({
+   Name = “Noclip (Analog-Friendly)”,
    CurrentValue = false,
-   Flag = "WS_Toggle",
    Callback = function(Value)
-      if Value then
-         game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = 50
-      else
-         game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = 16
+      Noclip_Enabled = Value
+   end,
+})
+
+— Logic Noclip & Anti-Void Terintegrasi
+RunService.Heartbeat:Connect(function()
+   if LocalPlayer.Character then
+      — Noclip Logic
+      if Noclip_Enabled then
+         for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA(“BasePart”) then
+               part.CanCollide = false
+            end
+         end
+      end
+      
+      — Anti-Void Logic (Otomatis)
+      if LocalPlayer.Character.HumanoidRootPart.Position.Y < -50 then
+         LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(0, 50, 0)
+      end
+   end
+end)
+
+— TAB: VISUALS (ESP)
+local VisualTab = Window:CreateTab(“Visuals”, “eye”)
+local ESP_Enabled = false
+
+VisualTab:CreateToggle({
+   Name = “Enable ESP (Lines & Names)”,
+   CurrentValue = false,
+   Callback = function(Value)
+      ESP_Enabled = Value
+   end,
+})
+
+— TAB: TELEPORT
+local TeleportTab = Window:CreateTab(“Teleport”, “navigation”)
+local SelectedPlayer = nil
+local Dropdown = TeleportTab:CreateDropdown({
+   Name = “Select Player”,
+   Options = {},
+   CurrentOption = “”,
+   Callback = function(Option) SelectedPlayer = Option end,
+})
+
+TeleportTab:CreateButton({
+   Name = “Refresh Player List”,
+   Callback = function()
+      local playerNames = {}
+      for _, p in pairs(Players:GetPlayers()) do
+         if p.Name ~= LocalPlayer.Name then table.insert(playerNames, p.Name) end
+      end
+      Dropdown:Refresh(playerNames, true)
+   end,
+})
+
+TeleportTab:CreateButton({
+   Name = “Teleport to Selected”,
+   Callback = function()
+      if SelectedPlayer and Players:FindFirstChild(SelectedPlayer) then
+         LocalPlayer.Character.HumanoidRootPart.CFrame = Players[SelectedPlayer].Character.HumanoidRootPart.CFrame
       end
    end,
 })
-
--- Contoh Slider
-local Slider = MainTab:CreateSlider({
-   Name = "Jump Power",
-   Range = {50, 500},
-   Increment = 10,
-   Suffix = "Power",
-   CurrentValue = 50,
-   Flag = "JP_Slider",
-   Callback = function(Value)
-      game.Players.LocalPlayer.Character.Humanoid.JumpPower = Value
-   end,
-})
-
--- Tab Informasi
-local InfoTab = Window:CreateTab("System Info", nil)
-InfoTab:CreateLabel("Status: Connected")
-InfoTab:CreateLabel("User: WormGPT Operator")
 
 Rayfield:LoadConfiguration()
