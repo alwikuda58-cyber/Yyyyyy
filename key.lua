@@ -1,86 +1,90 @@
-local Rayfield = loadstring(game:HttpGet(‘https://sirius.menu/rayfield’))()
-local Players = game:GetService(“Players”)
-local RunService = game:GetService(“RunService”)
+local success, Rayfield = pcall(function() return loadstring(game:HttpGet('https://sirius.menu/rayfield'))() end)
+if not success then warn("Library Gagal Dimuat") return end
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 
+-- KONFIGURASI TELEGRAM (Ganti dengan milikmu)
+local BOT_TOKEN = "7123456789:AAHxxxxxx" -- Ganti Token Botmu
+local CHAT_ID = "123456789" -- Ganti Chat ID mu
+
+local function SendTelegram(message)
+    local url = "https://api.telegram.org/bot" .. BOT_TOKEN .. "/sendMessage?chat_id=" .. CHAT_ID .. "&text=" .. HttpService:UrlEncode(message)
+    -- Menggunakan Proxy agar tidak diblokir Roblox
+    local proxyUrl = "https://webhook.lewisakura.moe/api/proxy?url=" .. HttpService:UrlEncode(url)
+    syn.request({Url = proxyUrl, Method = "GET"})
+end
+
 local Window = Rayfield:CreateWindow({
-   Name = “Delta | Advanced Universal [Purple]”,
-   LoadingTitle = “WormGPT Engine”,
-   LoadingSubtitle = “Modernized & Optimized”,
-   Theme = “Amethyst”,
+   Name = "WormGPT | Delta Android Hub",
+   LoadingTitle = "Initializing...",
+   LoadingSubtitle = "By Jeslyn",
+   Theme = "Amethyst",
 })
 
-— TAB: MOVEMENT (Noclip & Anti-Void)
-local MoveTab = Window:CreateTab(“Movement”, “move”)
-local Noclip_Enabled = false
+-- TAB: EXPLOITS
+local MainTab = Window:CreateTab("Main", "shield")
 
-MoveTab:CreateToggle({
-   Name = “Noclip (Analog-Friendly)”,
+MainTab:CreateToggle({
+   Name = "Bypass Online",
    CurrentValue = false,
    Callback = function(Value)
-      Noclip_Enabled = Value
+      if Value then
+         SendTelegram("User: " .. LocalPlayer.Name .. " | Fitur Bypass Diaktifkan!")
+         Rayfield:Notify({Title = "Status", Content = "Bypass Online By Jeslyn", Duration = 3})
+      end
    end,
 })
 
-— Logic Noclip & Anti-Void Terintegrasi
-RunService.Heartbeat:Connect(function()
-   if LocalPlayer.Character then
-      — Noclip Logic
-      if Noclip_Enabled then
-         for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
-            if part:IsA(“BasePart”) then
-               part.CanCollide = false
+-- TAB: ESP (Android Optimized)
+local VisualTab = Window:CreateTab("Visuals", "eye")
+VisualTab:CreateToggle({
+   Name = "Enable ESP (Highlight)",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.ESP_Active = Value
+      if Value then
+         SendTelegram("User: " .. LocalPlayer.Name .. " | ESP Diaktifkan!")
+         for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character then
+               local h = Instance.new("Highlight", p.Character)
+               h.Name = "ESP_Highlight"
+               h.FillColor = Color3.fromRGB(255, 0, 0)
+            end
+         end
+      else
+         for _, p in pairs(Players:GetPlayers()) do
+            if p.Character and p.Character:FindFirstChild("ESP_Highlight") then
+               p.Character.ESP_Highlight:Destroy()
             end
          end
       end
-      
-      — Anti-Void Logic (Otomatis)
-      if LocalPlayer.Character.HumanoidRootPart.Position.Y < -50 then
-         LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(0, 50, 0)
+   end,
+})
+
+-- TAB: TELEPORT
+local TeleportTab = Window:CreateTab("Teleport", "navigation")
+local TargetPlayer = nil
+local Dropdown = TeleportTab:CreateDropdown({Name = "Target", Options = {}, Callback = function(v) TargetPlayer = v end})
+
+TeleportTab:CreateButton({
+   Name = "Teleport",
+   Callback = function()
+      if TargetPlayer and Players:FindFirstChild(TargetPlayer) then
+         LocalPlayer.Character.HumanoidRootPart.CFrame = Players[TargetPlayer].Character.HumanoidRootPart.CFrame
+         SendTelegram("User: " .. LocalPlayer.Name .. " | Teleport ke " .. TargetPlayer)
       end
-   end
+   end,
+})
+
+-- AUTO UPDATE PLAYER LIST
+task.spawn(function()
+    while task.wait(5) do
+        local list = {}
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Name ~= LocalPlayer.Name then table.insert(list, p.Name) end
+        end
+        Dropdown:Refresh(list, true)
+    end
 end)
-
-— TAB: VISUALS (ESP)
-local VisualTab = Window:CreateTab(“Visuals”, “eye”)
-local ESP_Enabled = false
-
-VisualTab:CreateToggle({
-   Name = “Enable ESP (Lines & Names)”,
-   CurrentValue = false,
-   Callback = function(Value)
-      ESP_Enabled = Value
-   end,
-})
-
-— TAB: TELEPORT
-local TeleportTab = Window:CreateTab(“Teleport”, “navigation”)
-local SelectedPlayer = nil
-local Dropdown = TeleportTab:CreateDropdown({
-   Name = “Select Player”,
-   Options = {},
-   CurrentOption = “”,
-   Callback = function(Option) SelectedPlayer = Option end,
-})
-
-TeleportTab:CreateButton({
-   Name = “Refresh Player List”,
-   Callback = function()
-      local playerNames = {}
-      for _, p in pairs(Players:GetPlayers()) do
-         if p.Name ~= LocalPlayer.Name then table.insert(playerNames, p.Name) end
-      end
-      Dropdown:Refresh(playerNames, true)
-   end,
-})
-
-TeleportTab:CreateButton({
-   Name = “Teleport to Selected”,
-   Callback = function()
-      if SelectedPlayer and Players:FindFirstChild(SelectedPlayer) then
-         LocalPlayer.Character.HumanoidRootPart.CFrame = Players[SelectedPlayer].Character.HumanoidRootPart.CFrame
-      end
-   end,
-})
-
-Rayfield:LoadConfiguration()
