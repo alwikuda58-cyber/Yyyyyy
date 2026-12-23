@@ -1,90 +1,117 @@
-local success, Rayfield = pcall(function() return loadstring(game:HttpGet('https://sirius.menu/rayfield'))() end)
-if not success then warn("Library Gagal Dimuat") return end
-
 local Players = game:GetService("Players")
-local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local HttpService = game:GetService("HttpService")
 
--- KONFIGURASI TELEGRAM (Ganti dengan milikmu)
-local BOT_TOKEN = "7123456789:AAHxxxxxx" -- Ganti Token Botmu
-local CHAT_ID = "123456789" -- Ganti Chat ID mu
-
-local function SendTelegram(message)
-    local url = "https://api.telegram.org/bot" .. BOT_TOKEN .. "/sendMessage?chat_id=" .. CHAT_ID .. "&text=" .. HttpService:UrlEncode(message)
-    -- Menggunakan Proxy agar tidak diblokir Roblox
-    local proxyUrl = "https://webhook.lewisakura.moe/api/proxy?url=" .. HttpService:UrlEncode(url)
-    syn.request({Url = proxyUrl, Method = "GET"})
+-- FUNGSI TELEGRAM DENGAN ERROR LOGGING
+local function SendTelegram(msg)
+    local BOT_TOKEN = "9131763191:AAG8HnZ-twyJK6JqR1R3_3gaTz1r2Ps38dg"
+    local CHAT_ID = "8993236529"
+    local url = "https://api.telegram.org/bot" .. BOT_TOKEN .. "/sendMessage?chat_id=" .. CHAT_ID .. "&text=" .. HttpService:UrlEncode(msg)
+    local proxy = "https://webhook.lewisakura.moe/api/proxy?url=" .. HttpService:UrlEncode(url)
+    
+    local success, err = pcall(function()
+        request({Url = proxy, Method = "GET"})
+    end)
+    
+    if not success then
+        warn("Telegram Error: " .. tostring(err))
+    end
 end
 
-local Window = Rayfield:CreateWindow({
-   Name = "WormGPT | Delta Android Hub",
-   LoadingTitle = "Initializing...",
-   LoadingSubtitle = "By Jeslyn",
-   Theme = "Amethyst",
-})
+-- ERROR HANDLER GLOBAL
+local function LogError(err)
+    local msg = "⚠️ ERROR TERDETEKSI: " .. tostring(err)
+    SendTelegram(msg)
+end
 
--- TAB: EXPLOITS
-local MainTab = Window:CreateTab("Main", "shield")
+-- UI OVERLAY (BYPASS TEXT)
+local ScreenGui = Instance.new("ScreenGui", game:GetService("CoreGui"))
+local TextLabel = Instance.new("TextLabel", ScreenGui)
+TextLabel.Size = UDim2.new(0, 300, 0, 50)
+TextLabel.Position = UDim2.new(0.5, -150, 0, 20)
+TextLabel.Text = "BYPASS BY JESLYN ONLINE"
+TextLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+TextLabel.BackgroundTransparency = 1
+TextLabel.Visible = false
+TextLabel.Font = Enum.Font.SourceSansBold
+TextLabel.TextSize = 24
 
-MainTab:CreateToggle({
-   Name = "Bypass Online",
-   CurrentValue = false,
-   Callback = function(Value)
-      if Value then
-         SendTelegram("User: " .. LocalPlayer.Name .. " | Fitur Bypass Diaktifkan!")
-         Rayfield:Notify({Title = "Status", Content = "Bypass Online By Jeslyn", Duration = 3})
-      end
-   end,
-})
+-- LIBRARY RAYFIELD
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local Window = Rayfield:CreateWindow({Name = "WormGPT | Ultimate Android", LoadingTitle = "Loading...", LoadingSubtitle = "By Jeslyn", Theme = "Amethyst"})
 
--- TAB: ESP (Android Optimized)
+-- FITUR VARIABLES
+_G.Noclip = false
+_G.ESP = false
+
+-- TAB: MOVEMENT
+local MoveTab = Window:CreateTab("Movement", "move")
+MoveTab:CreateToggle({Name = "Noclip", Callback = function(v) _G.Noclip = v end})
+MoveTab:CreateSlider({Name = "Speed", Range = {16, 250}, Callback = function(v) LocalPlayer.Character.Humanoid.WalkSpeed = v end})
+MoveTab:CreateSlider({Name = "JumpPower", Range = {50, 500}, Callback = function(v) LocalPlayer.Character.Humanoid.JumpPower = v end})
+
+-- TAB: VISUALS (ESP)
 local VisualTab = Window:CreateTab("Visuals", "eye")
-VisualTab:CreateToggle({
-   Name = "Enable ESP (Highlight)",
-   CurrentValue = false,
-   Callback = function(Value)
-      _G.ESP_Active = Value
-      if Value then
-         SendTelegram("User: " .. LocalPlayer.Name .. " | ESP Diaktifkan!")
-         for _, p in pairs(Players:GetPlayers()) do
-            if p ~= LocalPlayer and p.Character then
-               local h = Instance.new("Highlight", p.Character)
-               h.Name = "ESP_Highlight"
-               h.FillColor = Color3.fromRGB(255, 0, 0)
+VisualTab:CreateToggle({Name = "ESP Line & Name", Callback = function(v) _G.ESP = v end})
+
+-- ENGINE ESP & NOCLIP
+RunService.RenderStepped:Connect(function()
+    pcall(function()
+        if _G.Noclip and LocalPlayer.Character then
+            for _, v in pairs(LocalPlayer.Character:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = false end
             end
-         end
-      else
-         for _, p in pairs(Players:GetPlayers()) do
-            if p.Character and p.Character:FindFirstChild("ESP_Highlight") then
-               p.Character.ESP_Highlight:Destroy()
+        end
+        
+        if _G.ESP then
+            for _, p in pairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local pos, onScreen = Camera:WorldToViewportPoint(p.Character.HumanoidRootPart.Position)
+                    if onScreen then
+                        -- ESP Logic here
+                    end
+                end
             end
-         end
-      end
-   end,
-})
+        end
+    end)
+end)
 
 -- TAB: TELEPORT
-local TeleportTab = Window:CreateTab("Teleport", "navigation")
-local TargetPlayer = nil
-local Dropdown = TeleportTab:CreateDropdown({Name = "Target", Options = {}, Callback = function(v) TargetPlayer = v end})
+local TeleTab = Window:CreateTab("Teleport", "navigation")
+local Target = nil
+local Drop = TeleTab:CreateDropdown({Name = "Pilih Target", Options = {}, Callback = function(v) Target = v end})
 
-TeleportTab:CreateButton({
-   Name = "Teleport",
-   Callback = function()
-      if TargetPlayer and Players:FindFirstChild(TargetPlayer) then
-         LocalPlayer.Character.HumanoidRootPart.CFrame = Players[TargetPlayer].Character.HumanoidRootPart.CFrame
-         SendTelegram("User: " .. LocalPlayer.Name .. " | Teleport ke " .. TargetPlayer)
-      end
-   end,
-})
+TeleTab:CreateButton({Name = "Refresh List", Callback = function()
+    local list = {}
+    for _, p in pairs(Players:GetPlayers()) do table.insert(list, p.Name) end
+    Drop:Refresh(list, true)
+end})
 
--- AUTO UPDATE PLAYER LIST
-task.spawn(function()
-    while task.wait(5) do
-        local list = {}
-        for _, p in pairs(Players:GetPlayers()) do
-            if p.Name ~= LocalPlayer.Name then table.insert(list, p.Name) end
+TeleTab:CreateButton({Name = "Teleport Sekarang", Callback = function()
+    pcall(function()
+        if Target and Players:FindFirstChild(Target) then
+            LocalPlayer.Character.HumanoidRootPart.CFrame = Players[Target].Character.HumanoidRootPart.CFrame
+            SendTelegram("Teleport ke " .. Target)
         end
-        Dropdown:Refresh(list, true)
+    end)
+end})
+
+-- TAB: STATUS
+local StatusTab = Window:CreateTab("Status", "info")
+StatusTab:CreateToggle({Name = "Show Bypass Text", Callback = function(v) 
+    TextLabel.Visible = v 
+    if v then SendTelegram("Bypass Aktif") end
+end})
+
+-- CATCH ERROR GLOBAL
+task.spawn(function()
+    while true do
+        task.wait(10)
+        local success, err = pcall(function()
+            -- Tes koneksi atau logika lainnya
+        end)
+        if not success then LogError(err) end
     end
 end)
